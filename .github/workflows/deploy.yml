@@ -49,8 +49,28 @@ jobs:
           VITE_API_URL: /api
         run: npm run build --prefix frontend
 
+      - name: Check Vercel secrets
+        env:
+          HAS_TOKEN: ${{ secrets.VERCEL_TOKEN != '' }}
+          HAS_ORG: ${{ secrets.VERCEL_ORG_ID != '' }}
+          HAS_PROJ: ${{ secrets.VERCEL_PROJECT_ID != '' }}
+        run: |
+          echo "VERCEL_TOKEN set: $HAS_TOKEN"
+          echo "VERCEL_ORG_ID set: $HAS_ORG"
+          echo "VERCEL_PROJECT_ID set: $HAS_PROJ"
+          if [ "$HAS_TOKEN" != "true" ] || [ "$HAS_ORG" != "true" ] || [ "$HAS_PROJ" != "true" ]; then
+            echo "One or more required GitHub Secrets are missing or misspelled."
+            exit 1
+          fi
+
+      - name: Pull Vercel project configuration
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: npx --yes vercel@48.10.0 pull --yes --environment=production --token="${{ secrets.VERCEL_TOKEN }}"
+
       - name: Deploy to Vercel Production
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-        run: npx vercel@latest deploy --prod --yes --token="${{ secrets.VERCEL_TOKEN }}"
+        run: npx --yes vercel@48.10.0 deploy --prod --yes --token="${{ secrets.VERCEL_TOKEN }}"
